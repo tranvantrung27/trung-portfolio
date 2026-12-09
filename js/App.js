@@ -244,9 +244,10 @@ export default class App {
 
     // REMOVED: this.doraemonDoor.load(MODELS.DECORATION.DORAEMON_DOOR);
 
+    this.arcade.load(MODELS.CHARACTERS.ARCADE, () => this.syncArcadeRoute());
+
     this.robot.load(MODELS.CHARACTERS.ROBOT, () => {
       clearTimeout(safetyTimeout);
-      this.arcade.load(MODELS.CHARACTERS.ARCADE, () => this.syncArcadeRoute());
 
       this.scrollManager = new ScrollManager(
         this.robot, this.gun, this.mosquito, this.arcade,

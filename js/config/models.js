@@ -11,7 +11,7 @@ export const MODELS = {
   CHARACTERS: {
     ROBOT:          './assets/models/robot_animated.glb',
     MOSQUITO:       './assets/models/mosquito.glb',
-    ARCADE:         './assets/models/trung_arcade.glb',
+    ARCADE:         './assets/models/trung_arcade_webp.glb',
     SNAKE:          './assets/models/snake.glb',
   },
   DECORATION: {
