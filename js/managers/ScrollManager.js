@@ -38,7 +38,7 @@ export class ScrollManager {
       start: 'top top',
       end: 'bottom bottom',
       scrub: true,
-      onUpdate: (self) => this.updateVisibility(self.progress),
+      onUpdate: (self) => this.updateScrollIndicator(self.progress),
     });
   }
 
@@ -80,23 +80,9 @@ export class ScrollManager {
         }
       }
     }
-
-    // Special Entrance Animations
-    if (id === 'projects') {
-      gsap.fromTo('.project-card', 
-        { y: 50, opacity: 0 }, 
-        { y: 0, opacity: 1, duration: 0.8, stagger: 0.15, ease: 'power3.out', delay: 0.2 }
-      );
-    }
   }
 
-  updateVisibility(progress) {
-    const sections = document.querySelectorAll('section');
-    const total = sections.length;
-    sections.forEach((s, i) => {
-      const inView = progress >= i / total - 0.05 && progress < (i + 1) / total + 0.05;
-      s.classList.toggle('visible', inView);
-    });
+  updateScrollIndicator(progress) {
     const indicator = document.querySelector('.scroll-indicator');
     if (indicator) indicator.style.opacity = progress > 0.03 ? '0' : '1';
   }

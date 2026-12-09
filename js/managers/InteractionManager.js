@@ -112,6 +112,7 @@ export class InteractionManager {
 
   handleKeyDown(e) {
     if (this.app.arcadeIsOpen) {
+      if (document.querySelector('#score-modal:not(.hidden)')) return;
       // If Esc is pressed and we are already in menu mode, close the arcade machine
       if (e.code === 'Escape' && this.app.gameManager.isMenuMode) {
         this.app.closeArcade();
@@ -120,7 +121,7 @@ export class InteractionManager {
 
       this.app.gameManager.handleInput(e.code);
 
-      const blockKeys = ['ArrowUp', 'ArrowDown', 'Space', 'Enter', 'PageUp', 'PageDown'];
+      const blockKeys = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Enter', 'PageUp', 'PageDown'];
       if (blockKeys.includes(e.code)) {
         e.preventDefault();
       }

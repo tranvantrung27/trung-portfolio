@@ -1,3 +1,48 @@
+/* Keep section anchors stationary while their content enters the viewport. */
+main > section:not(#home) {
+  opacity: 1;
+  transform: none;
+  transition: none;
+}
+
+@keyframes reveal-content {
+  from { opacity: 0; transform: translateY(26px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(.about-intro, .about-timeline > li, .projects-content > h2, .project-card,
+      #skills > h2, .skill-row, .contact-layout > div) {
+    --reveal-delay: 0ms;
+  }
+
+  :is(.about-timeline, .project-grid, .skills-container, .contact-layout) > :nth-child(2) {
+    --reveal-delay: 90ms;
+  }
+
+  :is(.about-timeline, .project-grid, .skills-container) > :nth-child(3) {
+    --reveal-delay: 160ms;
+  }
+
+  main > section.visible :is(.about-intro, .about-timeline > li, .projects-content > h2,
+      .project-card, .skill-row, .contact-layout > div),
+  #skills.visible > h2 {
+    animation: reveal-content 600ms cubic-bezier(.2,.75,.25,1) var(--reveal-delay) backwards;
+  }
+
+  @supports (animation-timeline: view()) {
+    main > section.visible :is(.about-intro, .about-timeline > li, .projects-content > h2,
+        .project-card, .skill-row, .contact-layout > div),
+    #skills.visible > h2 {
+      animation-duration: auto;
+      animation-delay: 0s;
+      animation-fill-mode: both;
+      animation-timeline: view(block);
+      animation-range: entry 0% entry 95%;
+    }
+  }
+}
+
 /* ========================================
    REDUCED MOTION
    ======================================== */

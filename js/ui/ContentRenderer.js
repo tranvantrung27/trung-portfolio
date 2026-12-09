@@ -1,131 +1,74 @@
-import { social, projects, skillGroups, contact, footer } from '../config/content.js';
+import { social, projects } from '../config/content.js';
+import { localizeProject } from '../config/project-translations.js';
+import { getProjectPageHref } from '../../projects/project-links.js';
 
 /**
  * Renders all dynamic content from content.js into the DOM.
  * HTML contains only structural shells — data comes from config.
- * @param {Function} onProjectClick - Callback when a project card is clicked
  */
-export function renderContent(onProjectClick) {
-  renderProjects(onProjectClick);
-  renderSkills();
-  renderContact();
-  renderFooter();
+export function renderContent(language, translate) {
+  const localized = projects.map(project => localizeProject(project, language));
+  renderProjects(localized, translate);
+  renderSkills(localized);
+  renderContact(language);
+  renderFooter(translate('copyright'));
 }
 
-function renderProjects(onProjectClick) {
+function renderProjects(projects, translate) {
   const grid = document.querySelector('.project-grid');
   if (!grid) return;
   grid.innerHTML = '';
 
-  projects.forEach((project, i) => {
-    const card = document.createElement('div');
-    card.className = 'project-card';
-    card.style.animationDelay = `${i * 0.1}s`;
-    
-    // Add click listener for the modal
-    card.addEventListener('click', (e) => {
-      // Don't open modal if clicking on a direct link
-      if (e.target.closest('.project-links')) return;
-      if (onProjectClick) onProjectClick(project, card);
-    });
-
-    const hasDemo = project.links?.demo;
-    const hasGithub = project.links?.github;
-    const hasLinks = hasDemo || hasGithub;
+  projects.forEach(project => {
+    const card = document.createElement('article');
+    card.className = project.featured ? 'project-card project-card-featured' : 'project-card';
+    const metric = project.featured ? project.metrics?.[0] : null;
 
     card.innerHTML = `
-      <div class="card-corner tl"></div>
-      <div class="card-corner br"></div>
-      <div class="card-glitch-overlay"></div>
-      
-      <div class="project-image">
-        <img src="${project.image}" alt="${project.title}" loading="lazy" />
-        <div class="image-scanline"></div>
-      </div>
-      
+      ${project.slug === 'leafformer' ? `<button type="button" class="leaf-preview" aria-label="${translate('leafPreview')}" aria-pressed="false"><span>Score-CAM</span></button>` : ''}
       <div class="project-body">
-        <div class="project-tags">
-          ${project.tags.map(t => `<span class="tag"><span class="tag-dot"></span>${t}</span>`).join('')}
-        </div>
-        <h3 class="gradient-text">${project.title}</h3>
+        <p class="project-role">${project.role}</p>
+        <h3>${project.title}</h3>
         <p>${project.desc}</p>
-        
-        ${hasLinks ? `
-          <div class="project-links">
-            ${hasDemo ? `<a href="${project.links.demo}" class="link-btn" target="_blank" rel="noopener">VIEW CASE<span>→</span></a>` : ''}
-            ${hasGithub ? `<a href="${project.links.github}" class="link-github" target="_blank" rel="noopener">GITHUB</a>` : ''}
-          </div>
-        ` : ''}
+        ${metric ? `<p class="project-metric"><strong>${metric.value}</strong> ${metric.label}</p>` : ''}
       </div>
+      <a class="project-details" href="${getProjectPageHref(project.slug)}" aria-label="${translate('details')} ${project.title}"><span aria-hidden="true">→</span></a>
     `;
+    const preview = card.querySelector('.leaf-preview');
+    preview?.addEventListener('click', () => {
+      preview.setAttribute('aria-pressed', String(preview.getAttribute('aria-pressed') !== 'true'));
+    });
     grid.appendChild(card);
   });
 }
 
-function getSkillIcon(iconName) {
-  const icons = {
-    brain: `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M12 2c1.5 0 2.8.7 3.6 1.8.5-.1 1-.2 1.4-.2 2.6 0 4.7 2.1 4.7 4.7 0 .8-.2 1.6-.6 2.3.4.8.6 1.6.6 2.5 0 2.1-1.1 3.9-2.8 4.9.1.4.1.8.1 1.2 0 2.6-2.1 4.8-4.8 4.8-.9 0-1.8-.3-2.5-.7-.7.5-1.5.7-2.4.7-2.6 0-4.8-2.1-4.8-4.8 0-.4 0-.8.1-1.2C3.1 14.8 2 13 2 10.9c0-.9.2-1.7.6-2.5-.4-.7-.6-1.5-.6-2.3C2 3.5 4.1 1.4 6.7 1.4c.5 0 1 .1 1.4.2C9 .5 10.4 0 12 2z"/>
-      <path d="M12 2v20"/>
-      <path d="M8 6c-1 .5-2 1.5-2 3"/>
-      <path d="M16 6c1 .5 2 1.5 2 3"/>
-    </svg>`,
-    code: `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-      <polyline points="16 18 22 12 16 6"/>
-      <polyline points="8 6 2 12 8 18"/>
-    </svg>`,
-    tool: `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-      <path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72z"/>
-      <path d="m14 7 3 3"/>
-      <path d="M5 6v4"/>
-      <path d="M19 14v4"/>
-      <path d="M10 2v2"/>
-      <path d="M7 8H3"/>
-      <path d="M21 16h-4"/>
-      <path d="M11 3H9"/>
-    </svg>`,
-  };
-  return icons[iconName] || icons.code;
-}
-
-function renderSkills() {
+function renderSkills(projects) {
   const container = document.querySelector('.skills-container');
   if (!container) return;
-  container.innerHTML = '';
-
-  skillGroups.forEach((group, i) => {
-    const card = document.createElement('div');
-    card.className = 'skill-group';
-    card.style.animationDelay = `${i * 0.12}s`;
-
-    card.innerHTML = `
-      <div class="skill-group-header">
-        <span class="skill-icon">${getSkillIcon(group.icon)}</span>
-        <h3>${group.title}</h3>
+  container.innerHTML = projects.map(project => `
+    <article class="skill-row">
+      <h3>${project.domain}</h3>
+      <div><p>${project.tech.join(' · ')}</p>
+        <a href="${getProjectPageHref(project.slug)}">${project.title} →</a>
       </div>
-      <div class="skill-chips">
-        ${group.skills.map(s => `<span class="skill-chip">${s}</span>`).join('')}
-      </div>
-    `;
-    container.appendChild(card);
-  });
+    </article>
+  `).join('');
 }
 
-function renderContact() {
+function renderContact(language) {
+  const aboutCV = document.getElementById('about-cv');
+  if (aboutCV) aboutCV.href = language === 'en' ? './assets/pdf/trung-cv-ai-en.pdf' : './assets/pdf/trung-cv.pdf';
   const section = document.querySelector('#contact');
   if (!section) return;
 
   const ctaBtn = section.querySelector('.cta-btn');
   if (ctaBtn) {
     ctaBtn.href = `mailto:${social.email}`;
-    ctaBtn.textContent = contact.cta;
+    ctaBtn.textContent = social.email;
   }
-
-  const subtitle = section.querySelector('.contact-subtitle');
-  if (subtitle) subtitle.textContent = contact.subtitle;
 }
 
-function renderFooter() {
+function renderFooter(copyright) {
   const footerEl = document.querySelector('#footer');
   if (!footerEl) return;
 
@@ -162,7 +105,7 @@ function renderFooter() {
   }
 
   const copy = footerEl.querySelector('.footer-copy');
-  if (copy) copy.textContent = footer.copyright;
+  if (copy) copy.textContent = `© ${new Date().getFullYear()} Trung. ${copyright}`;
 }
 
 function createSocialLink(href, svgIcon, label, external) {

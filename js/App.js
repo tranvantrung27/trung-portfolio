@@ -1,3 +1,4 @@
+import { arcadeText } from './config/arcade-language.js';
 import * as THREE from 'three';
 import { SceneManager } from './core/Engine.js';
 import { MODELS } from './config/models.js';
@@ -8,9 +9,10 @@ import { Arcade } from './entities/Arcade.js';
 import { ScrollManager } from './managers/ScrollManager.js';
 import { UIManager } from './ui/Navbar.js';
 import { renderContent } from './ui/ContentRenderer.js';
+import { initSiteLanguage } from './config/site-language.js';
+import { portfolioStrings } from './config/portfolio-translations.js';
 import { RobotChat } from './ui/RobotChat.js';
 import { leaderboardMgr } from './managers/LeaderboardManager.js';
-import { ProjectModal } from './ui/ProjectModal.js';
 import { GameManager } from './games/GameManager.js';
 import { config } from './utils/utils.js';
 import { gsap } from 'gsap';
@@ -39,7 +41,6 @@ export default class App {
     this.scrollManager = null;
     this.uiManager = null;
     this.robotChat = null;
-    this.projectModal = null;
 
     // Specialized Managers
     this.viewManager = new ViewManager(this);
@@ -76,14 +77,11 @@ export default class App {
    * Initialize all masters and start the loop
    */
   async init() {
-    this.projectModal = new ProjectModal(() => {
-      if (this.robot) this.robot.setPresenting(false);
+    initSiteLanguage(portfolioStrings, (language, translate) => {
+      renderContent(language, translate);
+      leaderboardMgr.render();
     });
-
-    renderContent((project, element) => {
-      this.projectModal.open(project, element);
-      if (this.robot) this.robot.setPresenting(true);
-    });
+    this.uiManager = new UIManager();
 
     this.sceneManager = new SceneManager(this.canvas);
     this.gameManager = new GameManager();
@@ -94,16 +92,19 @@ export default class App {
     };
 
     this.gameManager.onGameOver = () => {
+      const finalScore = this.gameManager.currentGame?.score;
+      const activeGameId = this.gameManager.currentGameId;
+      if (activeGameId && activeGameId !== 'snake') {
+        leaderboardMgr.recordGameScore(activeGameId, finalScore);
+        return;
+      }
+      if (activeGameId !== 'snake') return;
       if (this.isGameOverProcessed) return;
       this.isGameOverProcessed = true;
 
-      const finalScore = this.gameManager.currentGame?.score;
+      const scoreAction = leaderboardMgr.recordGameScore('snake', finalScore, { deferModal: true });
 
-      if (finalScore > 0 && leaderboardMgr.playerName) {
-        leaderboardMgr.saveScoreSilently(finalScore);
-      }
-
-      if (this.arcade && this.arcadeIsOpen && this.gameManager.currentGameId === 'snake') {
+      if (this.arcade && this.arcadeIsOpen) {
         this.arcade.triggerJumpScare(this.sceneManager.cameraCtrl);
 
         if (!document.getElementById('jumpscare-overlay')) {
@@ -126,15 +127,15 @@ export default class App {
               @keyframes blink { 0% { opacity: 1; } 50% { opacity: 0; } 100% { opacity: 1; } }
             </style>
             <h1 style="color: #ff3333; font-family: 'Courier New', monospace; font-size: 80px; text-shadow: 0 0 20px #ff3333, 0 0 40px #ff0000; margin: 0;">GAME OVER</h1>
-            <p style="color: white; font-family: 'Courier New', monospace; font-size: 30px; animation: blink 1.5s infinite; text-shadow: 0 0 10px white; margin-top: 20px;">PRESS SPACE TO RESTART</p>
+            <p style="color: white; font-family: 'Courier New', monospace; font-size: 30px; animation: blink 1.5s infinite; text-shadow: 0 0 10px white; margin-top: 20px;">${arcadeText('PRESS SPACE TO RESTART', 'SPACE CHƠI LẠI')}</p>
           `;
           document.body.appendChild(overlay);
         }
 
-        if (finalScore > 0 && !leaderboardMgr.playerName) {
+        if (scoreAction === 'prompt') {
           this.scoreModalTimeout = setTimeout(() => {
             if (this.arcadeIsOpen) {
-              leaderboardMgr.showSubmitModal(finalScore);
+              leaderboardMgr.showSubmitModal(finalScore, 'snake');
             }
           }, 2500);
         }
@@ -142,6 +143,7 @@ export default class App {
     };
 
     this.gameManager.onGameRestart = () => {
+      if (this.gameManager.currentGameId !== 'snake') return;
       this.isGameOverProcessed = false;
 
       if (this.scoreModalTimeout) {
@@ -158,11 +160,18 @@ export default class App {
       if (overlay) overlay.remove();
     };
 
+    this.gameManager.onSelectionChange = (gameId) => leaderboardMgr.selectGame(gameId);
+
     this.gameManager.onGameLoad = (gameId) => {
       if (this.viewManager.arcadeMenuAudio) this.viewManager.arcadeMenuAudio.pause();
+      leaderboardMgr.selectGame(gameId);
     };
 
     this.gameManager.onGameExit = () => {
+      if (this.gameManager.currentGameId === 'snake' && this.isGameOverProcessed) {
+        this.gameManager.onGameRestart();
+      }
+      leaderboardMgr.selectGame(this.gameManager.selectedGameId);
       if (this.viewManager.arcadeMenuAudio && this.arcadeIsOpen) {
         this.viewManager.arcadeMenuAudio.currentTime = 0;
         this.viewManager.arcadeMenuAudio.play().catch(e => console.warn(e));
@@ -185,6 +194,8 @@ export default class App {
     window.removeEventListener('pointermove', this._boundPointerMove);
     window.removeEventListener('pointerdown', this._boundPointerDown);
     window.removeEventListener('keydown', this._boundKeyDown);
+    window.removeEventListener('keyup', this._boundKeyUp);
+    window.removeEventListener('blur', this._boundBlur);
 
     // Stop Sub-systems
     if (this.visionManager) this.visionManager.stop();
@@ -235,7 +246,7 @@ export default class App {
 
     this.robot.load(MODELS.CHARACTERS.ROBOT, () => {
       clearTimeout(safetyTimeout);
-      this.arcade.load(MODELS.CHARACTERS.ARCADE);
+      this.arcade.load(MODELS.CHARACTERS.ARCADE, () => this.syncArcadeRoute());
 
       this.scrollManager = new ScrollManager(
         this.robot, this.gun, this.mosquito, this.arcade,
@@ -243,7 +254,6 @@ export default class App {
         this
       );
 
-      this.uiManager = new UIManager();
       this.robotChat = new RobotChat(this.robot);
 
       this.startLoop();
@@ -260,12 +270,16 @@ export default class App {
     this._boundPointerMove = (e) => this.interactionManager.handlePointerMove(e);
     this._boundPointerDown = (e) => this.interactionManager.handlePointerDown(e);
     this._boundKeyDown = (e) => this.interactionManager.handleKeyDown(e);
+    this._boundKeyUp = (e) => this.gameManager.currentGame?.onKeyUp?.(e.code);
+    this._boundBlur = () => this.gameManager.currentGame?.releaseControls?.();
     this._boundPopState = () => this.handlePopState();
 
     window.addEventListener('resize', this._boundResize);
     window.addEventListener('pointermove', this._boundPointerMove);
     window.addEventListener('pointerdown', this._boundPointerDown);
     window.addEventListener('keydown', this._boundKeyDown);
+    window.addEventListener('keyup', this._boundKeyUp);
+    window.addEventListener('blur', this._boundBlur);
     window.addEventListener('popstate', this._boundPopState);
 
     document.getElementById('arcade-close')?.addEventListener('click', () => this.closeArcade());
@@ -381,11 +395,36 @@ export default class App {
   // --- WRAPPERS FOR COMPATIBILITY ---
 
   openArcade() {
-    this.viewManager.openArcade();
+    if (!this.arcade.loaded || this.arcadeIsOpen) return;
+    if (window.location.hash !== '#arcade') {
+      window.history.pushState({ arcadeFromPortfolio: true }, '', '#arcade');
+    }
+    this.syncArcadeRoute();
   }
 
   closeArcade() {
-    this.viewManager.closeArcade();
+    if (!this.arcade.isOpen) return;
+    if (window.location.hash === '#arcade' && window.history.state?.arcadeFromPortfolio) {
+      window.history.back();
+    } else {
+      if (window.location.hash === '#arcade') {
+        window.history.replaceState(null, '', '#home');
+      }
+      this.syncArcadeRoute();
+    }
+  }
+
+  syncArcadeRoute() {
+    if (window.location.hash === '#arcade') {
+      if (!this.arcade.loaded || this.arcadeIsOpen || this.isGoHomeActive) return;
+      if (!this.arcade.isHome) {
+        window.scrollTo({ top: 0, behavior: 'instant' });
+        this.arcade.show();
+      }
+      this.viewManager.openArcade();
+    } else if (this.arcade.isOpen) {
+      this.viewManager.closeArcade();
+    }
   }
 
   toggleGoHomeView(active) {
@@ -393,6 +432,7 @@ export default class App {
   }
 
   handlePopState() {
+    this.syncArcadeRoute();
     const isGohomeInHash = window.location.hash === '#gohome';
     if (this.isGoHomeActive && !isGohomeInHash) {
       // User hit Back button in browser while in Go Home view

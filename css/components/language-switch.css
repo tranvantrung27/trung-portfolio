@@ -1,0 +1,63 @@
+.language-switch {
+  color-scheme: dark;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 11px;
+  color: #f0eafa;
+  background: #191b2c;
+  border: 1px solid #595773;
+  border-radius: 999px;
+  font: 650 0.8rem system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.language-switch:hover {
+  background: #242644;
+  border-color: #a28fce;
+}
+
+.language-flag {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 15px;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.2);
+  background: #da251d;
+}
+
+.language-switch[data-language="vi"] .language-flag::after {
+  content: "";
+  width: 9px;
+  height: 9px;
+  background: #ffdf00;
+  clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 94%, 50% 71%, 21% 94%, 32% 57%, 2% 35%, 39% 35%);
+}
+
+.language-switch[data-language="en"] .language-flag {
+  background:
+    linear-gradient(90deg, transparent 42%, #c8102e 42% 58%, transparent 58%),
+    linear-gradient(0deg, transparent 38%, #c8102e 38% 62%, transparent 62%),
+    linear-gradient(90deg, transparent 37%, #fff 37% 63%, transparent 63%),
+    linear-gradient(0deg, transparent 31%, #fff 31% 69%, transparent 69%),
+    linear-gradient(34deg, transparent 43%, #fff 43% 47%, #c8102e 47% 53%, #fff 53% 57%, transparent 57%),
+    linear-gradient(-34deg, transparent 43%, #fff 43% 47%, #c8102e 47% 53%, #fff 53% 57%, transparent 57%),
+    #012169;
+}
+
+.language-switch:focus-visible {
+  outline: 2px solid #cdbaff;
+  outline-offset: 3px;
+}
+
+#navbar .nav-right { gap: 8px; }
+
+.page-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}

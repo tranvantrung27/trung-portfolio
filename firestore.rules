@@ -1,0 +1,215 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// This security rules file enforces the data structures for the
+// 3D Arcade Portfolio (`portfolio-trung`, `(default)` database).
+// Authentication: Firebase Anonymous Auth (`signInAnonymously`).
+// No PII (emails, phone numbers, addresses) is stored in any collection.
+//
+// 1. Collection: leaderboards
+//    Document ID: {gameId} in ['snake', 'circuit-bounce', 'neural-invaders']
+//    Fields:
+//      - gameId: string (required on create, immutable once set, must equal {gameId})
+//      - title: string (optional, immutable on client update, 1..60 chars)
+//      - status: string (optional, immutable on client update, 1..32 chars)
+//      - totalPlays: int (required, 0..1 on create, atomic +1 on update)
+//      - updatedAt: timestamp (optional, must equal request.time when written)
+//
+// 2. Subcollection: leaderboards/{gameId}/scores
+//    Document ID: {userId} (Firebase Auth UID of the player)
+//    Fields:
+//      - uid: string (required, immutable, 1..128 chars, must equal {userId})
+//      - name: string (required, 2..10 chars, arcade player nickname)
+//      - score: int (required, 1..1000000, strictly increasing on update)
+//      - timestamp: timestamp (required, must equal request.time)
+//
+// 3. Document: metadata/global_stats
+//    Purpose: Global total plays across the entire Arcade machine
+//    Fields:
+//      - totalPlays: int (required, must equal 1 on create, atomic +1 on update)
+//      - updatedAt: timestamp (optional, must equal request.time when written)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the user is authenticated (including Anonymous Auth)
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the authenticated user owns the document by path {userId}
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Verify uid field matches the authenticated user on create
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) ||
+        request.resource.data.uid == request.auth.uid;
+    }
+
+    // Ensure uid field is not modified or deleted on update
+    function uidNotModified() {
+      return !('uid' in resource.data) ||
+        ('uid' in request.resource.data &&
+         request.resource.data.uid == resource.data.uid);
+    }
+
+    // Validate all required fields exist in the resulting document
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Enforce strict schema (reject any extraneous fields)
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Validate required string field type and character length bounds
+    function validStringLength(field, minLen, maxLen) {
+      return request.resource.data[field] is string &&
+        request.resource.data[field].size() >= minLen &&
+        request.resource.data[field].size() <= maxLen;
+    }
+
+    // Validate optional string field type and character length bounds
+    function isValidOptionalString(field, minLen, maxLen) {
+      return !(field in request.resource.data) ||
+        (request.resource.data[field] is string &&
+         request.resource.data[field].size() >= minLen &&
+         request.resource.data[field].size() <= maxLen);
+    }
+
+    // Validate allowed arcade game identifiers
+    function isValidGameId(gameId) {
+      return gameId in ['snake', 'circuit-bounce', 'neural-invaders'];
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in BOTH create and update rules)
+    // ===============================================================
+
+    // Validate /leaderboards/{gameId} document state
+    function isValidGameMetadata(data, gameId) {
+      return hasRequiredFields(['totalPlays']) &&
+        hasOnlyAllowedFields(['gameId', 'title', 'totalPlays', 'updatedAt', 'status']) &&
+        (!('gameId' in data) || (data.gameId is string && data.gameId == gameId)) &&
+        isValidOptionalString('title', 1, 60) &&
+        isValidOptionalString('status', 1, 32) &&
+        data.totalPlays is int &&
+        data.totalPlays >= 0 &&
+        (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    // Validate player high-score entry under /leaderboards/{gameId}/scores/{userId}
+    function isValidScoreEntry(data, userId) {
+      return hasRequiredFields(['uid', 'name', 'score', 'timestamp']) &&
+        hasOnlyAllowedFields(['uid', 'name', 'score', 'timestamp']) &&
+        validStringLength('uid', 1, 128) &&
+        data.uid == userId &&
+        validStringLength('name', 2, 10) &&
+        data.score is int &&
+        data.score > 0 &&
+        data.score <= 1000000 &&
+        data.timestamp is timestamp &&
+        data.timestamp == request.time;
+    }
+
+    // Validate /metadata/global_stats document state
+    function isValidGlobalStats(data) {
+      return hasRequiredFields(['totalPlays']) &&
+        hasOnlyAllowedFields(['totalPlays', 'updatedAt']) &&
+        data.totalPlays is int &&
+        data.totalPlays >= 1 &&
+        (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    // ===============================================================
+    // 1. Multi-Game Leaderboards (/leaderboards/{gameId})
+    // ===============================================================
+
+    match /leaderboards/{gameId} {
+      allow read: if true;
+
+      allow create: if isAuthenticated() &&
+        isValidGameId(gameId) &&
+        isValidGameMetadata(request.resource.data, gameId) &&
+        'gameId' in request.resource.data &&
+        request.resource.data.gameId == gameId &&
+        request.resource.data.totalPlays <= 1 &&
+        (!('updatedAt' in request.resource.data) ||
+          request.resource.data.updatedAt == request.time);
+
+      allow update: if isAuthenticated() &&
+        isValidGameId(gameId) &&
+        isValidGameMetadata(request.resource.data, gameId) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['gameId', 'totalPlays', 'updatedAt']) &&
+        (!('gameId' in resource.data) ||
+          ('gameId' in request.resource.data && request.resource.data.gameId == resource.data.gameId)) &&
+        request.resource.data.totalPlays == resource.data.get('totalPlays', 0) + 1 &&
+        (!('updatedAt' in request.resource.data.diff(resource.data).affectedKeys()) ||
+          ('updatedAt' in request.resource.data && request.resource.data.updatedAt == request.time));
+
+      allow delete: if false;
+
+      // Per-game player personal best score document
+      match /scores/{userId} {
+        allow read: if true;
+
+        allow create: if isOwner(userId) &&
+          isValidGameId(gameId) &&
+          uidUnchanged() &&
+          isValidScoreEntry(request.resource.data, userId);
+
+        allow update: if isOwner(userId) &&
+          isValidGameId(gameId) &&
+          uidNotModified() &&
+          isValidScoreEntry(request.resource.data, userId) &&
+          resource.data.score is number &&
+          request.resource.data.score > resource.data.score;
+
+        allow delete: if false;
+      }
+    }
+
+    // ===============================================================
+    // 2. Global Arcade Play Counter (/metadata/global_stats)
+    // ===============================================================
+
+    match /metadata/global_stats {
+      allow read: if true;
+
+      allow create: if isAuthenticated() &&
+        isValidGlobalStats(request.resource.data) &&
+        request.resource.data.totalPlays == 1 &&
+        (!('updatedAt' in request.resource.data) ||
+          request.resource.data.updatedAt == request.time);
+
+      allow update: if isAuthenticated() &&
+        isValidGlobalStats(request.resource.data) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['totalPlays', 'updatedAt']) &&
+        request.resource.data.totalPlays == resource.data.get('totalPlays', 0) + 1 &&
+        (!('updatedAt' in request.resource.data.diff(resource.data).affectedKeys()) ||
+          ('updatedAt' in request.resource.data && request.resource.data.updatedAt == request.time));
+
+      allow delete: if false;
+    }
+
+    // ===============================================================
+    // 3. Default Deny All Other Paths
+    // ===============================================================
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

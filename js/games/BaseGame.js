@@ -1,3 +1,4 @@
+import { ARCADE_THEME } from '../config/arcade-theme.js';
 /**
  * BaseGame — Abstract class for all Arcade games.
  * Provides standard lifecycle methods: start, stop, update, render.
@@ -27,7 +28,7 @@ export class BaseGame {
   /** Drawing loop */
   render() {
     // Clear screen — default is black retro background
-    this.ctx.fillStyle = '#051005';
+    this.ctx.fillStyle = ARCADE_THEME.background;
     this.ctx.fillRect(0, 0, this.width, this.height);
   }
 

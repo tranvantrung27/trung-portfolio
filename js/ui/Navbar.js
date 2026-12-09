@@ -6,13 +6,18 @@ export class UIManager {
     this.navToggle = document.getElementById('navToggle');
     this.navLinks = document.getElementById('navLinks');
     this.links = document.querySelectorAll('.nav-link, .nav-cta-btn');
+    this.sections = document.querySelectorAll('main > section[id]');
     this.init();
   }
 
   init() {
     this.initSmoothScroll();
-    this.initActiveTracking();
+    this.initSectionTracking();
     this.initHamburger();
+
+    // The fragment can be reached before the project and skill cards are rendered.
+    const section = [...this.sections].find(section => `#${section.id}` === window.location.hash);
+    if (section) section.scrollIntoView({ behavior: 'instant', block: 'start' });
   }
 
   initSmoothScroll() {
@@ -26,7 +31,8 @@ export class UIManager {
         const target = document.getElementById(targetId);
         
         if (target) {
-          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          target.scrollIntoView({ behavior: reducedMotion ? 'instant' : 'smooth', block: 'start' });
           // Update URL hash without jump
           window.history.pushState(null, null, `#${targetId}`);
         }
@@ -35,21 +41,29 @@ export class UIManager {
     });
   }
 
-  initActiveTracking() {
-    window.addEventListener('scroll', () => {
+  initSectionTracking() {
+    const visibility = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        entry.target.classList.toggle('visible', entry.isIntersecting);
+      }
+    }, { rootMargin: '40px 0px' });
+    this.sections.forEach(section => visibility.observe(section));
+
+    const updateActiveLink = () => {
       let current = '';
-      document.querySelectorAll('section').forEach((section) => {
-        if (window.pageYOffset >= section.offsetTop - 200) {
-          current = section.id;
-        }
-      });
+      for (const section of this.sections) {
+        if (section.getBoundingClientRect().top <= 200) current = section.id;
+      }
       this.links.forEach((link) => {
         link.classList.toggle(
           'active',
           link.getAttribute('href') === `#${current}`
         );
       });
-    });
+    };
+    window.addEventListener('scroll', updateActiveLink, { passive: true });
+    window.addEventListener('resize', updateActiveLink);
+    updateActiveLink();
   }
 
   initHamburger() {
@@ -77,7 +91,9 @@ export class UIManager {
   closeMenu() {
     if (!this.navToggle || !this.navLinks) return;
     this.navToggle.classList.remove('active');
-    this.navLinks.classList.remove('open');
-    document.body.style.overflow = '';
+    if (this.navLinks.classList.contains('open')) {
+      this.navLinks.classList.remove('open');
+      document.body.style.overflow = '';
+    }
   }
 }

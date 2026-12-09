@@ -1,3 +1,4 @@
+import { ARCADE_THEME } from '../config/arcade-theme.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { gsap } from 'gsap';
@@ -129,7 +130,7 @@ export class Arcade {
                   child.material = child.material.clone();
                 }
                 this.marqueeMaterial = Array.isArray(child.material) ? child.material[0] : child.material;
-                this.marqueeMaterial.emissive = new THREE.Color('#33ff77');
+                this.marqueeMaterial.emissive = new THREE.Color(ARCADE_THEME.accent);
                 this.marqueeMaterial.emissiveIntensity = 5.0;
                 if (lowerName.includes('marquee')) {
                   this.marqueeMesh = child;
@@ -277,10 +278,11 @@ export class Arcade {
 
     setTimeout(() => {
       const btn = document.getElementById('arcade-close');
-      if (btn) {
+      if (btn && this.isOpen) {
         btn.style.display = 'flex';
         btn.style.opacity = '0';
         requestAnimationFrame(() => {
+          if (!this.isOpen) return;
           btn.style.transition = 'opacity 0.4s';
           btn.style.opacity = '1';
         });
@@ -313,14 +315,14 @@ export class Arcade {
       x: homeTarget ? homeTarget.x : 0.5,
       y: homeTarget ? homeTarget.y : 1.0,
       z: homeTarget ? homeTarget.z : 7,
-      duration: 1.4, ease: 'power3.inOut',
+      duration: 1.4, ease: 'power3.inOut', overwrite: 'auto',
       onUpdate: () => camCtrl.camera.position.copy(camCtrl.targetPos)
     });
     gsap.to(camCtrl.lookTarget, {
       x: homeLookAt ? homeLookAt.x : 0,
       y: homeLookAt ? homeLookAt.y : 0,
       z: homeLookAt ? homeLookAt.z : 0,
-      duration: 1.4, ease: 'power3.inOut',
+      duration: 1.4, ease: 'power3.inOut', overwrite: 'auto',
       onComplete: () => {
         if (onComplete) onComplete();
       }
@@ -328,7 +330,7 @@ export class Arcade {
 
     gsap.to(camCtrl.camera, {
       fov: config.camera?.fov ?? 45,
-      duration: 1.4, ease: 'power3.inOut',
+      duration: 1.4, ease: 'power3.inOut', overwrite: 'auto',
       onUpdate: () => camCtrl.camera.updateProjectionMatrix(),
     });
 
@@ -349,7 +351,7 @@ export class Arcade {
     if (!this.screenCtx || !this.loaded) return;
 
     // 1. Solid Retro Background
-    this.screenCtx.fillStyle = '#010501';
+    this.screenCtx.fillStyle = ARCADE_THEME.background;
     this.screenCtx.fillRect(0, 0, 512, 512);
 
     // 2. Draw Game Canvas to exact physical UV mapped bounds

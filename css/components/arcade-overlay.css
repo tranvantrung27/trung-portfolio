@@ -1,3 +1,9 @@
+:root {
+  --arcade-accent-rgb: 99 233 216;
+  --arcade-accent: rgb(var(--arcade-accent-rgb));
+  --arcade-background: #0a1323;
+}
+
 #arcade-overlay {
   position: fixed;
   inset: 0;
@@ -21,28 +27,35 @@
 .arcade-back-btn {
   display: none;
   position: fixed;
-  bottom: 5rem;
-  left: 4rem;
-  width: 72px;
-  height: 72px;
+  bottom: 1.5rem;
+  left: 2.25rem;
+  width: 58px;
+  height: 58px;
   border-radius: 50%;
-  border: none;
-  background: #00ff50;
-  color: #111;
-  font-size: 2.5rem;
+  border: 1.5px solid rgba(180, 255, 248, 0.7);
+  background: var(--arcade-accent);
+  color: #081822;
+  font-size: 2rem;
   font-weight: bold;
   cursor: pointer;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 0 24px rgba(0,255,80,0.6);
-  transition: all 0.2s, opacity 0.4s;
+  box-shadow: 0 0 22px rgb(var(--arcade-accent-rgb) / 0.55);
+  transition: transform 0.2s, box-shadow 0.2s, opacity 0.4s, left 0.3s;
   z-index: 510;
 }
 
+@media (max-height: 620px) {
+  .arcade-back-btn {
+    left: 380px;
+    bottom: 1.25rem;
+  }
+}
+
 .arcade-back-btn:hover {
-  background: #00e640;
+  background: var(--arcade-accent);
   transform: scale(1.15);
-  box-shadow: 0 0 32px rgba(0,255,80,0.8);
+  box-shadow: 0 0 32px rgb(var(--arcade-accent-rgb) / 0.8);
 }
 
 
@@ -62,7 +75,7 @@
   border: 6px solid #222;
   box-shadow:
     0 0 0 2px #000,
-    0 0 40px rgba(0, 255, 80, 0.25),
+    0 0 40px rgb(var(--arcade-accent-rgb) / 0.25),
     inset 0 0 30px rgba(0,0,0,0.6);
   overflow: hidden;
   position: relative;
@@ -103,8 +116,8 @@
   z-index: 1;
   text-align: center;
   font-family: 'Courier New', 'VT323', monospace;
-  color: #00ff50;
-  text-shadow: 0 0 8px #00ff50;
+  color: var(--arcade-accent);
+  text-shadow: 0 0 8px var(--arcade-accent);
   padding: 2rem;
   width: 100%;
 }
@@ -128,9 +141,9 @@
   display: inline-block;
   font-size: clamp(0.55rem, 1.2vw, 0.75rem);
   letter-spacing: 0.2em;
-  color: #00cc40;
-  background: rgba(0,255,80,0.08);
-  border: 1px solid rgba(0,255,80,0.3);
+  color: var(--arcade-accent);
+  background: rgb(var(--arcade-accent-rgb) / 0.08);
+  border: 1px solid rgb(var(--arcade-accent-rgb) / 0.3);
   padding: 0.3em 0.8em;
   border-radius: 2px;
   margin-bottom: 2rem;
@@ -147,8 +160,8 @@
 .arcade-slot {
   font-size: clamp(0.85rem, 2vw, 1.1rem);
   letter-spacing: 0.15em;
-  color: #aaffcc;
-  text-shadow: 0 0 6px #00ff80;
+  color: var(--arcade-accent);
+  text-shadow: 0 0 6px var(--arcade-accent);
   cursor: pointer;
   padding: 0.3em 1em;
   border: 1px solid transparent;
@@ -157,10 +170,10 @@
 
 .arcade-slot:hover,
 .arcade-slot.active {
-  color: #00ff50;
-  border-color: rgba(0,255,80,0.5);
-  background: rgba(0,255,80,0.08);
-  text-shadow: 0 0 12px #00ff50;
+  color: var(--arcade-accent);
+  border-color: rgb(var(--arcade-accent-rgb) / 0.5);
+  background: rgb(var(--arcade-accent-rgb) / 0.08);
+  text-shadow: 0 0 12px var(--arcade-accent);
 }
 
 .arcade-slot.active::before {
@@ -170,7 +183,7 @@
 .arcade-hint {
   font-size: clamp(0.6rem, 1.2vw, 0.8rem);
   letter-spacing: 0.15em;
-  color: #00cc40;
+  color: var(--arcade-accent);
   opacity: 0.65;
   line-height: 1.7;
 }
@@ -186,6 +199,6 @@
   position: absolute;
   inset: -20px;
   border-radius: 30px;
-  box-shadow: 0 0 60px rgba(0,255,80,0.12);
+  box-shadow: 0 0 60px rgb(var(--arcade-accent-rgb) / 0.12);
   pointer-events: none;
 }

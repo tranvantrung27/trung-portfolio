@@ -228,6 +228,9 @@ export class ViewManager {
   openArcade() {
     this.app.arcadeIsOpen = true;
     this.app.isArcadeGameRunning = true;
+    const { gameManager } = this.app;
+    if (gameManager.isMenuMode) gameManager.selectedIndex = 0;
+    leaderboardMgr.selectGame(gameManager.isMenuMode ? gameManager.selectedGameId : gameManager.currentGameId);
     this.app.arcade.openArcade(this.app.sceneManager.cameraCtrl);
 
     if (this.app.robot) {
@@ -241,11 +244,18 @@ export class ViewManager {
       }
 
       leaderboardMgr.setVisible(true);
-      leaderboardMgr.incrementPlays();
     }, 1400);
   }
 
   closeArcade() {
+    const { gameManager } = this.app;
+    if (leaderboardMgr.pendingGame) {
+      leaderboardMgr.hideModal();
+    }
+    if (!gameManager.isMenuMode && gameManager.currentGameId !== 'snake') {
+      gameManager.exitGame();
+    }
+
     const rp = this.app.robot.group.position;
     const homeTarget = { x: rp.x * 0.12 + 0.3, y: 0.9, z: 7 };
     const homeLookAt = { x: rp.x * 0.25, y: 0.3, z: rp.z };
@@ -255,6 +265,7 @@ export class ViewManager {
       if (this.app.robot) {
         this.app.robot.group.visible = true;
       }
+      this.app.syncArcadeRoute();
     });
 
     if (this.app.arcade) {

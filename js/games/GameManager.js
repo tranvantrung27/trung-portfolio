@@ -1,25 +1,23 @@
-import { Snake } from './Snake.js';
-import { leaderboardMgr } from '../managers/LeaderboardManager.js';
+import { SOUNDS } from '../managers/SoundManager.js';
+import { GAME_REGISTRY } from './GameRegistry.js';
+import { renderGameMenu } from './GameMenu.js';
 
 /**
  * GameManager — Controls the Arcade state and current game instance.
  * Updates the game and renders it to a single persistent offscreen canvas.
  */
 export class GameManager {
-  constructor() {
+  constructor(registry = GAME_REGISTRY) {
     this.canvas = document.createElement('canvas');
     this.canvas.width = 512;
     this.canvas.height = 512;
     this.ctx = this.canvas.getContext('2d');
 
-    this.games = {
-      snake: new Snake(this.canvas),
-      tetris: { id: 'tetris', name: 'TETRIS (SOON)' },
-      breakout: { id: 'breakout', name: 'BREAKOUT (SOON)' },
-    };
-
-    this.gameList = Object.keys(this.games);
+    this.gameList = registry.filter(({ status }) => status === 'playable');
+    this.gameInstances = new Map();
     this.selectedIndex = 0;
+    this.menuMoveSound = new Audio(SOUNDS.SFX.ARCADE_MENU_MOVE);
+    this.menuMoveSound.volume = 0.35;
     this.isMenuMode = true; // Start in menu mode
     this.currentGame = null;
     this.onUpdateCallback = null;
@@ -27,37 +25,29 @@ export class GameManager {
     this.onGameRestart = null; // Hook to detect when player restarts the game
   }
 
+  get selectedGameId() {
+    return this.gameList[this.selectedIndex]?.id;
+  }
+
   /**
    * Start a specific game by ID.
-   * @param {string} gameId - 'snake', 'tetris', etc.
+   * @param {string} gameId - ID from the Game Registry.
    */
   loadGame(gameId) {
-    if (this.currentGame) this.currentGame.stop();
+    const index = this.gameList.findIndex(({ id }) => id === gameId);
+    if (index === -1) return false;
 
-    const game = this.games[gameId];
-    if (game && game.start) {
-      this.currentGame = game;
-      this.currentGameId = gameId;
-      this.currentGame.start();
-      
-      // Hook Game Over
-      this.currentGame.onGameOver = () => {
-        if (this.onGameOver) this.onGameOver();
-      };
-      
-      // Hook Game Restart
-      this.currentGame.onGameRestart = () => {
-        if (this.onGameRestart) this.onGameRestart();
-      };
-
-      this.isMenuMode = false;
-      
-      // Báo tín hiệu ra App.js để Tắt nhạc nền nếu cần
-      if (this.onGameLoad) this.onGameLoad(gameId);
-      
-      return true;
-    }
-    return false;
+    this.currentGame?.stop();
+    this.currentGameId = gameId;
+    this.selectedIndex = index;
+    const game = this.gameList[index].launch(this.canvas, this.gameInstances.get(gameId));
+    this.gameInstances.set(gameId, game);
+    this.currentGame = game;
+    game.onGameOver = () => this.onGameOver?.();
+    game.onGameRestart = () => this.onGameRestart?.();
+    this.isMenuMode = false;
+    this.onGameLoad?.(gameId);
+    return true;
   }
 
   /**
@@ -94,43 +84,7 @@ export class GameManager {
    * Draw the interactive menu on the 512x512 canvas.
    */
   renderMenu() {
-    const ctx = this.ctx;
-    const w = this.canvas.width;
-    const h = this.canvas.height;
-
-    ctx.fillStyle = '#051005';
-    ctx.fillRect(0, 0, w, h);
-
-    // Scanlines
-    ctx.fillStyle = 'rgba(0, 255, 80, 0.05)';
-    for (let i = 0; i < h; i += 4) ctx.fillRect(0, i, w, 2);
-
-    ctx.fillStyle = '#00ff50';
-    ctx.font = 'bold 24px "Courier New", monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText('SELECT GAME', w / 2, h * 0.25);
-
-    ctx.font = '24px "Courier New", monospace';
-    this.gameList.forEach((id, index) => {
-      const isSelected = index === this.selectedIndex;
-      const text = isSelected ? `> ${id.toUpperCase()} <` : id.toUpperCase();
-
-      ctx.fillStyle = isSelected ? '#ffffff' : '#00ff50';
-      ctx.fillText(text, w / 2, h * 0.45 + index * 50);
-
-      if (isSelected) {
-        ctx.shadowBlur = 10;
-        ctx.shadowColor = '#00ff50';
-      } else {
-        ctx.shadowBlur = 0;
-      }
-    });
-    ctx.shadowBlur = 0;
-
-    ctx.fillStyle = 'rgba(0, 255, 80, 0.7)';
-    ctx.font = '16px "Courier New", monospace';
-    ctx.fillText('ARROWS to Select • SPACE to Start', w / 2, h * 0.85);
-    ctx.fillText('Press ESC to Quit Game', w / 2, h * 0.91);
+    renderGameMenu(this.ctx, this.canvas, this.gameList, this.selectedIndex);
   }
 
   /**
@@ -144,14 +98,15 @@ export class GameManager {
     }
 
     if (this.isMenuMode) {
-      if (code === 'ArrowUp') {
-        this.selectedIndex = (this.selectedIndex - 1 + this.gameList.length) % this.gameList.length;
-      }
-      if (code === 'ArrowDown') {
-        this.selectedIndex = (this.selectedIndex + 1) % this.gameList.length;
-      }
-      if (code === 'Space' || code === 'Enter') {
-        this.loadGame(this.gameList[this.selectedIndex]);
+      if (code === 'ArrowUp' || code === 'ArrowDown') {
+        if (this.gameList.length < 2) return;
+        const direction = code === 'ArrowUp' ? -1 : 1;
+        this.selectedIndex = (this.selectedIndex + direction + this.gameList.length) % this.gameList.length;
+        this.onSelectionChange?.(this.selectedGameId);
+        this.menuMoveSound.currentTime = 0;
+        this.menuMoveSound.play().catch(() => {});
+      } else if (code === 'Space' || code === 'Enter') {
+        this.loadGame(this.selectedGameId);
       }
     } else if (this.currentGame) {
       this.currentGame.onKeyDown(code);

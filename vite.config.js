@@ -4,6 +4,7 @@ import { fileURLToPath } from 'url';
 import { spawn } from 'child_process';
 import fs from 'fs';
 import os from 'os';
+import { groqDevProxy } from './server/groq-dev-proxy.js';
 
 const __dirname = fileURLToPath(new URL('.', import.meta.url));
 
@@ -93,7 +94,8 @@ const edgeTTSPlugin = () => ({
 
 // https://vitejs.dev/config/
 export default defineConfig({
-  plugins: [edgeTTSPlugin()],
+  plugins: [edgeTTSPlugin(), groqDevProxy()],
+  envPrefix: 'VITE_FIREBASE_',
 
   // Use './' for relative paths so it works on any sub-path (GitHub Pages or Custom Domain)
   // Use the repository name for the base path on GitHub Pages
@@ -104,6 +106,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: resolve(__dirname, 'index.html'),
+        projects: resolve(__dirname, 'projects/index.html'),
         myhome: resolve(__dirname, 'myhome/index.html'),
       },
     },

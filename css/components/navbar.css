@@ -9,11 +9,11 @@ nav {
   width: 95%;
   max-width: fit-content; /* Allow container to wrap around content */
   height: 64px;
-  padding: 0 40px;
+  padding: 0 clamp(12px, 2vw, 32px);
   display: flex;
   justify-content: center; /* Center the whole group */
   align-items: center;
-  gap: 24px; /* Fixed equal gap for both sides */
+  gap: clamp(12px, 1.6vw, 24px);
   z-index: 1000;
   pointer-events: none;
   transition: all var(--transition-normal);
@@ -87,12 +87,13 @@ nav {
 
 .nav-links {
   display: flex;
-  gap: 20px;
+  gap: clamp(12px, 1.4vw, 20px);
   list-style: none;
 }
 
 .nav-link {
   text-decoration: none;
+  white-space: nowrap;
   color: var(--text-muted);
   font-weight: 600;
   font-size: 0.85rem;

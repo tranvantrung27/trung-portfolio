@@ -1,112 +1,574 @@
 /* ========================================
-   LEADERBOARD & SCORE MODAL
+   ROYAL CYBER-ARCADE LEADERBOARD & MODAL
    ======================================== */
 
 .arcade-side-panel {
+  --rank-column: 48px;
+  --row-inset: 10px;
+  --hud-cyan: #52f2e8;
+  --hud-cyan-glow: rgba(82, 242, 232, 0.45);
+  --hud-gold: #ffd467;
   position: fixed;
-  left: -400px; /* Hidden by default */
-  top: 50%;
+  left: -420px;
+  top: clamp(264px, 42.5vh, 47vh);
   transform: translateY(-50%);
-  width: 280px;
-  background: rgba(15, 20, 15, 0.95); /* Slightly brighter for visibility */
-  backdrop-filter: blur(16px);
-  border: 1px solid rgba(0, 255, 80, 0.5); /* Stronger border */
-  border-left: none;
-  padding: 24px;
-  border-radius: 0 16px 16px 0;
+  width: 356px;
+  padding: 3px;
   z-index: 100;
-  transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1);
-  box-shadow: 0 0 30px rgba(0, 255, 80, 0.1);
-  color: #00ff50;
-  font-family: 'Courier New', monospace;
+  transition: left 0.6s cubic-bezier(0.16, 1, 0.3, 1), filter 0.4s ease;
+  font-family: 'Outfit', 'Segoe UI', sans-serif;
+  color: #e9fbff;
+  filter: drop-shadow(0 0 22px rgba(45, 226, 214, 0.24))
+    drop-shadow(0 14px 36px rgba(0, 0, 0, 0.72));
 }
 
 .arcade-side-panel.visible {
-  left: 0;
-  box-shadow: 0 0 50px rgba(0, 255, 80, 0.2);
+  left: 22px;
 }
 
+/* Outer glowing chamfered frame */
+.arcade-side-panel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(104, 245, 235, 0.75) 0%,
+    rgba(40, 148, 166, 0.35) 35%,
+    rgba(40, 148, 166, 0.35) 68%,
+    rgba(92, 248, 236, 0.88) 100%
+  );
+  clip-path: polygon(
+    18px 0,
+    calc(100% - 18px) 0,
+    100% 18px,
+    100% calc(100% - 18px),
+    calc(100% - 18px) 100%,
+    18px 100%,
+    0 calc(100% - 18px),
+    0 18px
+  );
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* Layer 1: Clipped dark cyber-glass backdrop */
+.panel-backdrop {
+  position: absolute;
+  inset: 3px;
+  z-index: 1;
+  background:
+    radial-gradient(120% 65% at 54% 10%, rgba(44, 174, 198, 0.24) 0%, transparent 64%),
+    radial-gradient(90% 55% at 50% 100%, rgba(36, 198, 192, 0.16) 0%, transparent 68%),
+    linear-gradient(180deg, rgba(7, 22, 34, 0.97) 0%, rgba(4, 14, 23, 0.985) 100%);
+  clip-path: polygon(
+    16px 0,
+    calc(100% - 16px) 0,
+    100% 16px,
+    100% calc(100% - 16px),
+    calc(100% - 16px) 100%,
+    16px 100%,
+    0 calc(100% - 16px),
+    0 16px
+  );
+  box-shadow: inset 0 0 28px rgba(48, 214, 206, 0.12);
+  pointer-events: none;
+}
+
+/* Subtle inner HUD circuit rail lines */
+.panel-backdrop::before {
+  content: '';
+  position: absolute;
+  inset: 7px;
+  border: 1px solid rgba(98, 236, 224, 0.16);
+  clip-path: polygon(
+    12px 0,
+    calc(100% - 12px) 0,
+    100% 12px,
+    100% calc(100% - 12px),
+    calc(100% - 12px) 100%,
+    12px 100%,
+    0 calc(100% - 12px),
+    0 12px
+  );
+  pointer-events: none;
+}
+
+/* Layer 2: Unclipped Game Emblem Backdrop (Snake & Circuit Bounce only) */
+.panel-crest {
+  position: absolute;
+  top: -28px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 274px;
+  z-index: 2;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.72));
+}
+
+.crest-img {
+  display: none;
+  width: 100%;
+  height: auto;
+  user-select: none;
+}
+
+.arcade-side-panel[data-game="snake"] .crest-img-snake,
+.arcade-side-panel[data-game="circuit-bounce"] .crest-img-circuit,
+.arcade-side-panel[data-game="neural-invaders"] .crest-img-invaders {
+  display: block;
+}
+
+/* Keep unbuilt Game 3 (Tetris) simple as before — no crest, classic plain title */
+.arcade-side-panel[data-game="tetris"] .panel-crest,
+.arcade-side-panel[data-game="tetris"] .panel-meta-bar,
+.arcade-side-panel[data-game="tetris"] .leaderboard-columns {
+  display: none;
+}
+
+/* Layer 3: Foreground Panel Body */
+.panel-body {
+  position: relative;
+  z-index: 3;
+  padding: 26px 17px 15px;
+}
+
+/* Header: Perfectly centered 3D Chrome Metallic Beveled Title */
 .panel-header {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 8px; /* Giảm gap một chút */
-  margin-bottom: 20px;
-  border-bottom: 1px solid rgba(0, 255, 80, 0.2);
+  justify-content: center;
+  min-height: 48px;
+  margin-bottom: 22px;
+}
+
+.arcade-side-panel[data-game="tetris"] .panel-header {
+  min-height: auto;
+  margin-bottom: 12px;
   padding-bottom: 12px;
+  border-bottom: 1px solid rgba(82, 242, 232, 0.2);
 }
 
 .panel-header h3 {
-  font-size: 1.05rem; /* Giảm font size để không bị xuống hàng */
+  position: relative;
+  display: inline-block;
+  text-align: center;
   margin: 0;
-  letter-spacing: 1.5px;
-  text-shadow: 0 0 10px rgba(0, 255, 80, 0.5);
-  white-space: nowrap; /* Đảm bảo không bao giờ xuống hàng */
+  font-size: 1.42rem;
+  font-weight: 900;
+  letter-spacing: 0.055em;
+  line-height: 1.15;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: transparent;
+  user-select: text;
+}
+
+.arcade-side-panel[data-game="tetris"] .panel-header h3 {
+  font-family: 'Courier New', monospace;
+  font-size: 1.15rem;
+  letter-spacing: 0.08em;
+  color: var(--arcade-accent);
+  text-shadow: 0 0 10px rgb(var(--arcade-accent-rgb) / 0.45);
+}
+
+.arcade-side-panel[data-game="tetris"] .panel-header h3::before,
+.arcade-side-panel[data-game="tetris"] .panel-header h3::after {
+  display: none;
+}
+
+/* Layer 1 (outer bevel + 3D dark extrusion shadow — strictly outside glyph fill) */
+.panel-header h3::before {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  -webkit-text-stroke: 3.4px #182b49;
+  color: #091526;
+  filter:
+    drop-shadow(0 2px 0 #050c17)
+    drop-shadow(0 3px 7px rgba(0, 0, 0, 0.92))
+    drop-shadow(0 0 12px rgba(72, 224, 255, 0.55));
+  pointer-events: none;
+}
+
+/* Layer 2 (unwashed vibrant Sample-3 vertical cyan -> cobalt -> violet chrome fill) */
+.panel-header h3::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: linear-gradient(
+    180deg,
+    #c8ffff 0%,
+    #4ceaff 30%,
+    #3b9dff 52%,
+    #7a6dff 74%,
+    #dc96ff 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  -webkit-text-stroke: 0.45px rgba(215, 250, 255, 0.65);
+  pointer-events: none;
 }
 
 .live-indicator {
-  font-size: 0.6rem;
-  background: #ff3333;
-  color: white;
-  padding: 2px 6px;
-  border-radius: 4px;
-  animation: pulse-red 2s infinite;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  font-family: 'Courier New', monospace;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #ffe6ea;
+  background: rgba(78, 10, 22, 0.86);
+  border: 1.5px solid #ff4b5c;
+  padding: 2px 5px;
+  border-radius: 5px;
+  box-shadow: 0 0 12px rgba(255, 59, 82, 0.55), inset 0 0 8px rgba(255, 75, 92, 0.35);
+  animation: pulse-live-neon 2.1s infinite ease-in-out;
+  flex-shrink: 0;
 }
 
-@keyframes pulse-red {
-  0% { opacity: 1; box-shadow: 0 0 0px #ff3333; }
-  50% { opacity: 0.6; box-shadow: 0 0 8px #ff3333; }
-  100% { opacity: 1; box-shadow: 0 0 0px #ff3333; }
+.live-indicator::before {
+  content: '[';
+  opacity: 0.8;
+  margin-right: 1px;
+}
+
+.live-indicator::after {
+  content: ']';
+  opacity: 0.8;
+  margin-left: 1px;
+}
+
+.live-indicator[data-mode="local"] {
+  animation: none;
+  background: rgba(24, 52, 72, 0.85);
+  border-color: rgba(116, 185, 255, 0.55);
+  color: #cfe8ff;
+  box-shadow: 0 0 10px rgba(116, 185, 255, 0.2);
+}
+
+@keyframes pulse-live-neon {
+  0%, 100% {
+    box-shadow: 0 0 10px rgba(255, 59, 82, 0.5), inset 0 0 6px rgba(255, 75, 92, 0.3);
+  }
+  50% {
+    box-shadow: 0 0 18px rgba(255, 59, 82, 0.88), inset 0 0 10px rgba(255, 95, 110, 0.55);
+  }
+}
+
+/* Status Meta Bar: Total Plays (left) + [LIVE] indicator (right) */
+.panel-meta-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 4px 10px;
 }
 
 .stat-row {
-  font-size: 0.8rem;
-  margin-bottom: 16px;
   display: flex;
-  justify-content: space-between;
-  opacity: 0.8;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: #c8f3fa;
 }
 
+.stat-icon {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 38% 35%, #d6fffb 0%, #39e5d6 45%, #0c4754 100%);
+  border: 1.5px solid rgba(138, 255, 244, 0.75);
+  box-shadow: 0 0 10px rgba(72, 242, 228, 0.6);
+  flex-shrink: 0;
+}
+
+#total-plays {
+  color: #ffffff;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Column Headers Bar */
+.leaderboard-columns {
+  display: grid;
+  grid-template-columns: var(--rank-column) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 14px;
+  margin-bottom: 8px;
+  background: rgba(17, 45, 62, 0.72);
+  border: 1px solid rgba(94, 228, 218, 0.16);
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #9dc3d6;
+}
+
+/* Rankings Container */
 #leaderboard-list {
-  max-height: 350px;
-  overflow-y: auto;
-  margin-bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 9px;
 }
 
 .leaderboard-entry {
-  display: flex;
-  justify-content: space-between;
-  padding: 8px 0;
-  border-bottom: 1px solid rgba(0, 255, 80, 0.05);
-  font-size: 0.9rem;
-  animation: slide-in-left 0.4s ease forwards;
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--rank-column) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 38px;
+  padding: 5px 14px 5px 8px;
+  border-radius: 8px;
+  background: linear-gradient(90deg, rgba(16, 40, 56, 0.85) 0%, rgba(11, 29, 43, 0.88) 100%);
+  border: 1px solid rgba(86, 218, 212, 0.16);
+  font-size: 0.96rem;
+  animation: slide-in-left 0.35s ease forwards;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
-.leaderboard-entry .rank { width: 30px; opacity: 0.6; }
-.leaderboard-entry .name { flex: 1; color: #fff; }
-.leaderboard-entry .score { text-align: right; font-weight: bold; }
+.leaderboard-entry.active {
+  box-shadow: 0 0 14px rgba(82, 242, 232, 0.26), inset 0 0 10px rgba(82, 242, 232, 0.14);
+}
+
+.leaderboard-entry .rank {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 32px;
+  font-weight: 800;
+  font-size: 0.92rem;
+  color: #55e7de;
+  font-variant-numeric: tabular-nums;
+}
+
+.leaderboard-entry .name {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+  color: #f6fbff;
+  letter-spacing: 0.01em;
+}
+
+.leaderboard-entry .score {
+  text-align: right;
+  font-weight: 800;
+  font-size: 1.04rem;
+  color: #55e7de;
+  font-variant-numeric: tabular-nums;
+}
+
+.leaderboard-entry.is-empty {
+  opacity: 0.45;
+}
+
+/* ========================================
+   TOP 3 METALLIC ROYAL BANNERS & CRESTS
+   ======================================== */
+
+#leaderboard-list > .leaderboard-entry:nth-child(-n + 3) {
+  min-height: 43px;
+  border-radius: 9px;
+}
+
+/* #1 ROYAL GOLD */
+#leaderboard-list > .leaderboard-entry:nth-child(1) {
+  background:
+    linear-gradient(90deg, rgba(168, 118, 24, 0.56) 0%, rgba(74, 51, 13, 0.78) 46%, rgba(154, 107, 20, 0.58) 100%);
+  border: 1.5px solid rgba(255, 214, 102, 0.85);
+  box-shadow:
+    0 0 16px rgba(255, 196, 61, 0.24),
+    inset 0 1px 0 rgba(255, 244, 190, 0.45),
+    inset 0 0 16px rgba(255, 196, 61, 0.18);
+}
+
+#leaderboard-list > .leaderboard-entry:nth-child(1) .rank {
+  width: 42px;
+  height: 38px;
+  color: #3a2100;
+  text-shadow: 0 1px 0 rgba(255, 245, 190, 0.75);
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 44'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23FFF3B0'/%3E%3Cstop offset='45%25' stop-color='%23F5BE41'/%3E%3Cstop offset='100%25' stop-color='%239B6511'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M13 11L10 3L19 8L24 1L29 8L38 3L35 11Z' fill='url(%23g)' stroke='%23FFF6C7' stroke-width='1'/%3E%3Cpolygon points='24,10 41,17 37,35 24,42 11,35 7,17' fill='url(%23g)' stroke='%23FFF5C0' stroke-width='1.4'/%3E%3Cpolygon points='24,13 37,19 34,33 24,39 14,33 11,19' fill='none' stroke='%237A4B08' stroke-width='0.9'/%3E%3C/svg%3E");
+  padding-top: 6px;
+}
+
+#leaderboard-list > .leaderboard-entry:nth-child(1) .score {
+  color: #ffd86b;
+  text-shadow: 0 0 10px rgba(255, 210, 90, 0.45);
+  font-size: 1.12rem;
+}
+
+/* Champion game badge ONLY on Rank #1 player name */
+.arcade-side-panel[data-game="snake"] #leaderboard-list > .leaderboard-entry:nth-child(1):not(.is-empty) .name::before {
+  content: '';
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  background: no-repeat center / contain url('/assets/images/arcade/snake-rank1-badge.webp');
+}
+
+.arcade-side-panel[data-game="circuit-bounce"] #leaderboard-list > .leaderboard-entry:nth-child(1):not(.is-empty) .name::before {
+  content: '';
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  background: no-repeat center / contain url('/assets/images/arcade/circuit-bounce-rank1-badge.webp');
+}
+
+.arcade-side-panel[data-game="neural-invaders"] #leaderboard-list > .leaderboard-entry:nth-child(1):not(.is-empty) .name::before {
+  content: '';
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  background: no-repeat center / contain url('/assets/images/arcade/neural-invaders-rank1-badge.webp');
+}
+
+/* #2 SILVER KNIGHT */
+#leaderboard-list > .leaderboard-entry:nth-child(2) {
+  background:
+    linear-gradient(90deg, rgba(118, 138, 162, 0.44) 0%, rgba(44, 58, 76, 0.76) 48%, rgba(110, 130, 154, 0.46) 100%);
+  border: 1.5px solid rgba(206, 222, 240, 0.72);
+  box-shadow:
+    0 0 12px rgba(185, 208, 235, 0.16),
+    inset 0 1px 0 rgba(240, 248, 255, 0.35);
+}
+
+#leaderboard-list > .leaderboard-entry:nth-child(2) .rank {
+  width: 42px;
+  height: 38px;
+  color: #1c2733;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7);
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 44'%3E%3Cdefs%3E%3ClinearGradient id='s' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23F5FAFF'/%3E%3Cstop offset='50%25' stop-color='%23B8C8DC'/%3E%3Cstop offset='100%25' stop-color='%236B7C91'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M14 11L12 4L20 8L24 2L28 8L36 4L34 11Z' fill='url(%23s)' stroke='%23FFFFFF' stroke-width='0.9'/%3E%3Cpolygon points='24,10 40,17 36,35 24,42 12,35 8,17' fill='url(%23s)' stroke='%23EEF5FF' stroke-width='1.3'/%3E%3C/svg%3E");
+  padding-top: 6px;
+}
+
+#leaderboard-list > .leaderboard-entry:nth-child(2) .score {
+  color: #e2ecf7;
+  font-size: 1.08rem;
+}
+
+/* #3 BRONZE */
+#leaderboard-list > .leaderboard-entry:nth-child(3) {
+  background:
+    linear-gradient(90deg, rgba(146, 84, 44, 0.5) 0%, rgba(62, 35, 20, 0.78) 48%, rgba(136, 76, 40, 0.5) 100%);
+  border: 1.5px solid rgba(232, 158, 108, 0.72);
+  box-shadow:
+    0 0 12px rgba(224, 140, 86, 0.16),
+    inset 0 1px 0 rgba(255, 214, 184, 0.3);
+}
+
+#leaderboard-list > .leaderboard-entry:nth-child(3) .rank {
+  width: 42px;
+  height: 36px;
+  color: #2e1507;
+  text-shadow: 0 1px 0 rgba(255, 214, 182, 0.6);
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 42'%3E%3Cdefs%3E%3ClinearGradient id='b' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23FFD3B0'/%3E%3Cstop offset='50%25' stop-color='%23D68854'/%3E%3Cstop offset='100%25' stop-color='%237D431D'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpolygon points='24,4 40,13 37,32 24,39 11,32 8,13' fill='url(%23b)' stroke='%23FFE0C4' stroke-width='1.3'/%3E%3C/svg%3E");
+}
+
+#leaderboard-list > .leaderboard-entry:nth-child(3) .score {
+  color: #f3ad7c;
+  font-size: 1.06rem;
+}
+
+/* ========================================
+   CHAMFERED NEON CYAN USER STATUS ROW
+   ======================================== */
 
 .user-status {
-  padding: 12px;
-  background: rgba(0, 255, 80, 0.1);
-  border: 1px solid rgba(0, 255, 80, 0.3);
-  border-radius: 8px;
+  position: relative;
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr) auto;
+  align-items: center;
+  min-height: 46px;
+  padding: 0 16px 0 0;
+  background:
+    linear-gradient(90deg, rgba(16, 86, 94, 0.55) 0%, rgba(10, 48, 60, 0.62) 100%);
+  border: 1.5px solid #4df3e8;
+  border-radius: 10px;
+  box-shadow:
+    0 0 18px rgba(77, 243, 232, 0.32),
+    inset 0 0 14px rgba(77, 243, 232, 0.18);
+  overflow: hidden;
+}
+
+.user-status .rank {
   display: flex;
-  justify-content: space-between;
-  font-size: 0.9rem;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  min-height: 44px;
+  background: rgba(6, 32, 42, 0.62);
+  border-right: 1px solid rgba(77, 243, 232, 0.3);
+  font-weight: 800;
+  font-size: 1.05rem;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.user-status .name {
+  text-align: center;
+  padding-inline: 10px;
+  font-weight: 800;
+  font-size: 1rem;
+  letter-spacing: 0.04em;
+  color: #5cf5ea;
+  text-shadow: 0 0 10px rgba(92, 245, 234, 0.45);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.user-status .score {
+  font-weight: 800;
+  font-size: 1.08rem;
+  color: #6df7ee;
+  text-shadow: 0 0 10px rgba(92, 245, 234, 0.45);
+  font-variant-numeric: tabular-nums;
 }
 
 .loading-leaderboard {
   text-align: center;
-  padding: 20px;
-  opacity: 0.5;
+  padding: 26px 16px;
+  color: #8ab6c9;
   font-style: italic;
 }
 
-/* Modal Styling */
+/* ========================================
+   SCORE SUBMISSION MODAL
+   ======================================== */
+
 .modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0,0,0,0.8);
+  background: rgba(2, 8, 14, 0.82);
   backdrop-filter: blur(8px);
   display: flex;
   align-items: center;
@@ -121,54 +583,63 @@
 }
 
 .modal-content {
-  background: #0a0a0f;
-  padding: 40px;
-  border-radius: 20px;
-  border: 1px solid #00ff50;
-  box-shadow: 0 0 40px rgba(0, 255, 80, 0.2);
+  background: linear-gradient(180deg, #0b1e2d 0%, #07131d 100%);
+  padding: 36px;
+  border-radius: 18px;
+  border: 1.5px solid var(--arcade-accent);
+  box-shadow: 0 0 40px rgb(var(--arcade-accent-rgb) / 0.25);
   text-align: center;
   width: 90%;
   max-width: 400px;
+  font-family: 'Outfit', sans-serif;
 }
 
 .modal-content h2 {
   color: #fff;
-  margin-bottom: 12px;
-  text-shadow: 0 0 10px rgba(0, 255, 80, 0.5);
+  margin-bottom: 10px;
+  background: linear-gradient(90deg, #53f3ff, #ffd166);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
-.modal-content p { color: #888; margin-bottom: 24px; }
+.modal-content p {
+  color: #9bb8c9;
+  margin-bottom: 22px;
+}
 
 #player-name {
   width: 100%;
   padding: 12px;
-  background: rgba(255,255,255,0.05);
-  border: 1px solid rgba(0, 255, 80, 0.2);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgb(var(--arcade-accent-rgb) / 0.3);
   border-radius: 8px;
   color: #fff;
-  font-family: inherit;
+  font-family: 'Outfit', sans-serif;
+  font-weight: 700;
   font-size: 1.2rem;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   text-align: center;
   margin-bottom: 8px;
 }
 
 #player-name:focus {
-  border-color: #00ff50;
+  border-color: var(--arcade-accent);
   outline: none;
-  box-shadow: 0 0 10px rgba(0, 255, 80, 0.2);
+  box-shadow: 0 0 12px rgb(var(--arcade-accent-rgb) / 0.3);
 }
 
 .error-text {
-  color: #ff3333;
-  font-size: 0.8rem;
-  margin-bottom: 16px;
+  color: #ff4d5e;
+  font-size: 0.82rem;
+  margin-bottom: 14px;
 }
 
 .modal-actions {
   display: flex;
   gap: 12px;
-  margin-top: 24px;
+  margin-top: 22px;
 }
 
 .btn-neon {
@@ -178,17 +649,37 @@
   border-radius: 8px;
   cursor: pointer;
   font-family: inherit;
-  font-weight: bold;
-  transition: all 0.3s ease;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  transition: all 0.25s ease;
 }
 
-.btn-neon.primary { background: #00ff50; color: #000; }
-.btn-neon.gray { background: #333; color: #fff; }
-.btn-neon:hover { transform: scale(1.02); filter: brightness(1.2); }
+.btn-neon.primary {
+  background: linear-gradient(90deg, #4ef2e5, #6bf0b5);
+  color: #051821;
+}
+
+.btn-neon.gray {
+  background: rgba(255, 255, 255, 0.1);
+  color: #d8ebf5;
+}
+
+.btn-neon:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.15);
+}
 
 @keyframes slide-in-left {
-  from { transform: translateX(-20px); opacity: 0; }
-  to { transform: translateX(0); opacity: 1; }
+  from {
+    transform: translateX(-14px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
 }
 
-.hidden { display: none !important; }
+.hidden {
+  display: none !important;
+}

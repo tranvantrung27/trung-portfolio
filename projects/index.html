@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dự án | Trần Văn Trung</title>
+  <link rel="icon" type="image/png" href="../assets/logo/trung.png" />
+  <link rel="stylesheet" href="./project-page.css" />
+  <link rel="stylesheet" href="../css/components/language-switch.css" />
+  <script type="module" src="./project-page.js"></script>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="page-header">
+      <a class="wordmark" href="../">Trần Văn Trung</a>
+      <div class="page-tools">
+        <a class="back-link" href="../#projects"><span aria-hidden="true">←</span> <span data-i18n="allProjects">Tất cả dự án</span></a>
+        <button type="button" class="language-switch" data-language-switch data-language="vi" aria-label="Đổi sang tiếng Anh">
+          <span class="language-flag" aria-hidden="true"></span>
+          <span class="language-code" aria-hidden="true">VI</span>
+        </button>
+      </div>
+    </header>
+
+    <main>
+      <article id="project" hidden>
+        <header class="project-heading">
+          <p class="project-role" id="project-role"></p>
+          <h1 id="project-title"></h1>
+          <p class="project-summary" id="project-summary"></p>
+        </header>
+
+        <dl class="project-metrics" id="project-metrics" aria-label="Kết quả đo lường" data-i18n-label="metrics" hidden></dl>
+        <div id="research-report" hidden></div>
+
+        <div class="project-layout">
+          <div class="project-story">
+            <section aria-labelledby="contribution-title">
+              <h2 id="contribution-title" data-i18n="contribution">Phần mình thực hiện</h2>
+              <p id="project-contribution"></p>
+            </section>
+            <section id="outcome" aria-labelledby="outcome-title" hidden>
+              <h2 id="outcome-title" data-i18n="outcome">Kết quả</h2>
+              <p id="project-outcome"></p>
+            </section>
+          </div>
+          <aside id="tai-lieu" class="project-resources" aria-labelledby="technology-title">
+            <h2 id="technology-title" data-i18n="technology">Công nghệ</h2>
+            <ul class="project-technologies" id="project-technologies"></ul>
+            <div class="project-links" id="project-links" hidden></div>
+          </aside>
+        </div>
+      </article>
+
+      <div class="project-heading" id="project-unavailable" hidden>
+        <h1 data-i18n="unavailable">Không tìm thấy dự án</h1>
+        <p class="project-summary"><span data-i18n="select">Chọn một dự án từ</span> <a href="../#projects" data-i18n="list">danh sách dự án</a>.</p>
+      </div>
+      <noscript><p class="project-summary">Bật JavaScript để xem chi tiết dự án.</p></noscript>
+    </main>
+  </div>
+</body>
+</html>

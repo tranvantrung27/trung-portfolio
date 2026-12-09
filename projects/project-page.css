@@ -1,0 +1,202 @@
+:root {
+  color-scheme: dark;
+  --background: #121217;
+  --surface: #1b1a23;
+  --border: #373440;
+  --text: #f5f2f8;
+  --muted: #bbb5c7;
+  --accent: #cdbaff;
+  font-family: system-ui, sans-serif;
+  background: var(--background);
+  color: var(--text);
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; }
+a { color: var(--accent); text-underline-offset: 0.2em; }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+
+.page-shell {
+  width: min(1040px, calc(100% - clamp(32px, 10vw, 128px)));
+  margin-inline: auto;
+}
+
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 24px;
+  min-height: 72px;
+  border-bottom: 1px solid var(--border);
+}
+
+.page-header a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  text-decoration: none;
+  font-size: 0.9rem;
+}
+
+.wordmark { color: var(--text); font-weight: 650; }
+.page-header a:hover { text-decoration: underline; }
+
+.project-heading {
+  padding-block: clamp(44px, 8vw, 96px) clamp(32px, 5vw, 56px);
+}
+
+.project-role {
+  margin: 0 0 12px;
+  color: var(--accent);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+h1 {
+  max-width: 20ch;
+  margin: 0;
+  font-size: clamp(2.2rem, 7vw, 5.2rem);
+  font-weight: 750;
+  letter-spacing: -0.055em;
+  line-height: 1.06;
+  text-wrap: balance;
+}
+
+.project-summary {
+  max-width: 56ch;
+  margin: 22px 0 0;
+  color: var(--muted);
+  font-size: clamp(1.05rem, 2.4vw, 1.35rem);
+  line-height: 1.6;
+}
+
+.project-metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  overflow: hidden;
+  margin: 0 0 clamp(28px, 5vw, 52px);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--border);
+}
+
+.project-metrics div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: clamp(18px, 4vw, 36px);
+  background: var(--surface);
+}
+
+.project-metrics dt { color: var(--muted); line-height: 1.5; }
+.project-metrics dd {
+  order: -1;
+  margin: 0;
+  font-size: clamp(1.75rem, 5vw, 3rem);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  color: var(--accent);
+}
+
+.project-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(210px, 260px);
+  gap: clamp(24px, 6vw, 72px);
+  padding-block: 28px 72px;
+  border-top: 1px solid var(--border);
+}
+
+.project-story { display: grid; align-content: start; gap: 32px; }
+h2 { margin: 0 0 12px; font-size: 1.15rem; font-weight: 650; }
+.project-story p { max-width: 65ch; margin: 0; color: var(--muted); line-height: 1.75; }
+
+.project-technologies {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.project-technologies li {
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.project-links { display: grid; justify-items: start; gap: 8px; margin-top: 20px; }
+.project-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #20152e;
+  text-decoration: none;
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+.project-links a:hover { text-decoration: underline; }
+
+@media (max-width: 640px) {
+  .project-layout { grid-template-columns: 1fr; }
+  .project-resources { padding-top: 24px; border-top: 1px solid var(--border); }
+}
+
+@media (max-width: 400px) {
+  .project-metrics { grid-template-columns: 1fr; }
+}
+
+#research-report {
+  display: grid;
+  grid-template-columns: minmax(175px, 225px) minmax(0, 1fr);
+  gap: clamp(30px, 5vw, 70px);
+  align-items: start;
+  padding-bottom: 40px;
+}
+.report-toc {
+  position: sticky;
+  top: 24px;
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+  border-left: 2px solid var(--border);
+  padding-left: 18px;
+}
+.report-toc h2 { font-size: 1rem; }
+.report-toc ol { margin: 0; padding: 0; list-style: none; }
+.report-toc a { display: block; padding: 7px 0; color: var(--muted); text-decoration: none; line-height: 1.45; }
+.report-toc a:hover, .report-toc a:focus-visible { color: var(--accent); text-decoration: underline; }
+.report-chapters section { padding: 28px 0; border-top: 1px solid var(--border); scroll-margin-top: 16px; }
+.report-chapters h2 { font-size: clamp(1.35rem, 3vw, 1.85rem); letter-spacing: -.025em; }
+.report-chapters h3 { margin: 30px 0 12px; font-size: 1.1rem; }
+.report-chapters p, .report-chapters figcaption { line-height: 1.75; color: var(--muted); }
+.report-chapters p { margin: 12px 0 0; }
+.report-chapters figure { margin: 16px 0 26px; }
+.report-chapters img { width: 100%; height: auto; display: block; border-radius: 10px; }
+.report-chapters figure a { display: block; cursor: zoom-in; }
+.report-chapters figcaption { margin: 10px 0; font-size: .92rem; }
+.report-chapters table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+.report-chapters caption { text-align: left; margin-bottom: 10px; color: var(--muted); }
+.report-chapters th, .report-chapters td { text-align: left; border-bottom: 1px solid var(--border); padding: 10px; }
+.report-chapters thead { background: var(--surface); }
+.report-chapters tbody th { font-weight: 500; }
+.report-chapters td { text-align: right; color: var(--accent); font-variant-numeric: tabular-nums; }
+.report-chapters thead th:last-child { text-align: right; }
+.dataset-counts { display: flex; flex-wrap: wrap; gap: 16px 32px; background: var(--surface); padding: 18px; border-radius: 10px; }
+.dataset-counts dt { color: var(--muted); font-size: .9rem; }
+.dataset-counts dd { margin: 4px 0 0; font-weight: 650; }
+#research-report:not([hidden]) + .project-layout { display: block; }
+#research-report:not([hidden]) + .project-layout .project-story { display: none; }
+#research-report:not([hidden]) + .project-layout .project-links { display: flex; flex-wrap: wrap; }
+@media (max-width: 760px) {
+  #research-report { grid-template-columns: 1fr; gap: 20px; }
+  .report-toc { position: static; max-height: none; }
+}

@@ -1,9 +1,5 @@
 export class Brain {
     constructor() {
-        this.apiKey = import.meta.env.VITE_GROQ_API_KEY;
-        this.apiUrl = "https://api.groq.com/openai/v1/chat/completions";
-        this.model = "llama-3.3-70b-versatile"; // Cập nhật sang model mới nhất của Groq
-
         this.systemPrompt = `Bạn là Mon - trợ lý AI thông minh đón tiếp khách tại ngôi nhà Portfolio 3D này. 
 
 TÍNH CÁCH:
@@ -33,31 +29,18 @@ VÍ DỤ:
     }
 
     async *askStream(userMessage) {
-        if (!this.apiKey) {
-            yield "Thiếu API Key.";
+        if (!import.meta.env.DEV) {
+            yield "Mon chưa kết nối dịch vụ trò chuyện trên bản web này.";
             return;
         }
 
         try {
-            const payload = {
-                model: this.model,
-                messages: [
-                    { role: "system", content: this.systemPrompt },
-                    { role: "user", content: userMessage }
-                ],
-                temperature: 0.7,
-                max_tokens: 150,
-                stream: true // Kích hoạt chế độ stream
-            };
-
-            const response = await fetch(this.apiUrl, {
+            const response = await fetch("/api/groq", {
                 method: "POST",
-                headers: {
-                    "Authorization": `Bearer ${this.apiKey}`,
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify(payload)
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ systemPrompt: this.systemPrompt, userMessage })
             });
+            if (!response.ok || !response.body) throw new Error(`Chat request failed (${response.status})`);
 
             const reader = response.body.getReader();
             const decoder = new TextDecoder();

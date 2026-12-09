@@ -1,3 +1,5 @@
+import { arcadeText } from '../config/arcade-language.js';
+import { ARCADE_THEME } from '../config/arcade-theme.js';
 import { BaseGame } from './BaseGame.js';
 
 /**
@@ -112,7 +114,7 @@ export class Snake extends BaseGame {
     const ctx = this.ctx;
     const gs = this.gridSize;
 
-    ctx.fillStyle = 'rgba(0, 255, 80, 0.02)';
+    ctx.fillStyle = ARCADE_THEME.scanlines;
     for (let i = 0; i < this.height; i += 8) ctx.fillRect(0, i, this.width, 2);
 
     // Food
@@ -137,14 +139,14 @@ export class Snake extends BaseGame {
     }
 
     // Snake segments with seamless wrapping
-    ctx.fillStyle = '#00ff50';
+    ctx.fillStyle = ARCADE_THEME.accent;
     this.snake.forEach((p, i) => {
       const isHead = i === 0;
 
       const drawSegment = (x, y) => {
         if (isHead) {
           ctx.shadowBlur = 6;
-          ctx.shadowColor = '#00fff0';
+          ctx.shadowColor = ARCADE_THEME.accentGlow;
         }
 
         ctx.fillRect(x * gs, y * gs, Math.ceil(gs), Math.ceil(gs));
@@ -153,7 +155,7 @@ export class Snake extends BaseGame {
           ctx.shadowBlur = 0;
           ctx.fillStyle = '#000';
           ctx.fillRect(x * gs + (gs * 0.25), y * gs + (gs * 0.25), gs * 0.2, gs * 0.2);
-          ctx.fillStyle = '#00ff50';
+          ctx.fillStyle = ARCADE_THEME.accent;
         }
       };
 
@@ -168,9 +170,9 @@ export class Snake extends BaseGame {
     });
 
     // Score - Moved down significantly to avoid top bezel clipping
-    ctx.fillStyle = '#00ff50';
+    ctx.fillStyle = ARCADE_THEME.accent;
     ctx.font = 'bold 24px "Courier New", monospace';
-    ctx.fillText(`SCORE: ${this.score}`, 80, 100);
+    ctx.fillText(`${arcadeText('SCORE:', 'ĐIỂM:')} ${this.score}`, 80, 100);
 
     if (this.isGameOver) {
       ctx.fillStyle = 'rgba(0,0,0,0.85)';
@@ -181,7 +183,7 @@ export class Snake extends BaseGame {
       ctx.fillText('GAME OVER', this.width / 2, this.height * 0.45);
       ctx.font = '20px "Courier New", monospace';
       ctx.fillStyle = '#fff';
-      ctx.fillText('PRESS SPACE TO RESTART', this.width / 2, this.height * 0.55);
+      ctx.fillText(arcadeText('PRESS SPACE TO RESTART', 'SPACE CHƠI LẠI'), this.width / 2, this.height * 0.55);
       ctx.textAlign = 'left';
     }
   }
