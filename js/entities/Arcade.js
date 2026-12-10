@@ -1,4 +1,5 @@
 import { ARCADE_THEME } from '../config/arcade-theme.js';
+import { arcadeCameraPose } from '../config/arcade-camera.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { gsap } from 'gsap';
@@ -179,6 +180,7 @@ export class Arcade {
     // If we are currently in the home state (sliding in or already in)
     // Update the position immediately so it stays responsive during resize
     if (this.loaded && this.isHome && !this.isOpen) {
+      gsap.killTweensOf(this.group.position);
       this.group.position.x = newHomeX;
     }
   }
@@ -233,6 +235,10 @@ export class Arcade {
   openArcade(camCtrl) {
     if (!this.loaded) return;
     this.isOpen = true;
+    const { position, lookAt } = arcadeCameraPose(this.homePos);
+    const zoom = { duration: 1.4, ease: 'power3.inOut', overwrite: 'auto' };
+
+    gsap.to(this.group.position, { ...zoom, x: this.homePos.x });
 
     // 🔒 LOCK SCROLL
     document.body.style.overflow = 'hidden';
@@ -244,21 +250,18 @@ export class Arcade {
     zoomSound.play().catch(e => console.warn('Could not play zoom sound:', e));
 
     gsap.to(camCtrl.targetPos, {
-      x: 5.5, y: 0.0, z: -1.5,
-      duration: 1.4,
-      ease: 'power3.inOut',
+      ...zoom,
+      ...position,
       onUpdate: () => camCtrl.camera.position.copy(camCtrl.targetPos)
     });
     gsap.to(camCtrl.lookTarget, {
-      x: 6.5, y: -0.1, z: -2.5,
-      duration: 1.4,
-      ease: 'power3.inOut',
+      ...zoom,
+      ...lookAt,
     });
 
     gsap.to(camCtrl.camera, {
+      ...zoom,
       fov: 30,
-      duration: 1.4,
-      ease: 'power3.inOut',
       onUpdate: () => camCtrl.camera.updateProjectionMatrix(),
     });
 
@@ -308,6 +311,13 @@ export class Arcade {
     }
 
     document.body.style.overflow = '';
+
+    if (this.isHome) {
+      gsap.to(this.group.position, {
+        x: this.homePos.x,
+        duration: 1.4, ease: 'power3.inOut', overwrite: 'auto',
+      });
+    }
 
     gsap.to(camCtrl.targetPos, {
       x: homeTarget ? homeTarget.x : 0.5,
